@@ -1,0 +1,80 @@
+package com.dannylr.presupuesto.ui
+
+import android.Manifest
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import com.dannylr.presupuesto.ui.theme.PresupuestoTheme
+
+class MainActivity : ComponentActivity() {
+
+    private val viewModel: BudgetViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val launcher = registerForActivityResult(
+                ActivityResultContracts.RequestPermission()
+            ) { /* resultado ignorado: si lo niega, simplemente no verá avisos propios */ }
+            launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+
+        setContent {
+            PresupuestoTheme {
+                Surface {
+                    AppRoot(viewModel)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun AppRoot(viewModel: BudgetViewModel) {
+    var selected by remember { mutableIntStateOf(0) }
+
+    Scaffold(
+        bottomBar = {
+            NavigationBar {
+                NavigationBarItem(
+                    selected = selected == 0,
+                    onClick = { selected = 0 },
+                    icon = { Icon(Icons.Filled.Home, contentDescription = null) },
+                    label = { Text("Presupuesto") }
+                )
+                NavigationBarItem(
+                    selected = selected == 1,
+                    onClick = { selected = 1 },
+                    icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+                    label = { Text("Ajustes") }
+                )
+            }
+        }
+    ) { padding ->
+        when (selected) {
+            0 -> BudgetScreen(viewModel = viewModel, modifier = Modifier.padding(padding))
+            1 -> SettingsScreen(viewModel = viewModel, modifier = Modifier.padding(padding))
+        }
+    }
+}
