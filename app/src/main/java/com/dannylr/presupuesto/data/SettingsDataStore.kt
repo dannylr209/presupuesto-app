@@ -2,6 +2,7 @@ package com.dannylr.presupuesto.data
 
 import android.content.Context
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -17,6 +18,7 @@ object SettingsKeys {
     val INCOME = floatPreferencesKey("income")
     val MONTH_KEY = stringPreferencesKey("month_key")
     val WATCHED_PACKAGES = stringSetPreferencesKey("watched_packages")
+    val APP_LOCK_ENABLED = booleanPreferencesKey("app_lock_enabled")
 }
 
 fun currentMonthKey(): String {
@@ -46,5 +48,11 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setWatchedPackages(packages: Set<String>) {
         context.dataStore.edit { it[SettingsKeys.WATCHED_PACKAGES] = packages }
+    }
+
+    val appLockEnabled: Flow<Boolean> = context.dataStore.data.map { it[SettingsKeys.APP_LOCK_ENABLED] ?: false }
+
+    suspend fun setAppLockEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[SettingsKeys.APP_LOCK_ENABLED] = enabled }
     }
 }

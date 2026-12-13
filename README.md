@@ -43,25 +43,37 @@ Para registrar préstamos, tarjetas de crédito o cualquier deuda en curso:
 En "Gastos del mes", tocá cualquier gasto para abrir un diálogo donde podés cambiar el
 monto, la categoría o la descripción, o borrarlo directamente.
 
-## Qué más suelen traer este tipo de apps (y no está incluido todavía)
+## Todo lo que se agregó en esta versión (1.3)
 
-Por si querés seguir ampliándola, esto es lo que normalmente traen las apps de presupuesto
-personal (YNAB, Mint, Fintonic, etc.) que esta versión no tiene aún:
+- **Gastos recurrentes / suscripciones** (pestaña Presupuesto → tarjeta "Gastos
+  recurrentes"): registrá un pago fijo (Netflix, renta, etc.) con nombre, monto, categoría
+  y día del mes. La app lo agrega solo como gasto del mes apenas entra el mes, y podés
+  pausarlo (interruptor) o borrarlo sin perder el historial ya generado.
+- **Metas de ahorro** (pestaña **Metas**): creá una meta con nombre y monto objetivo
+  (ej. "Viaje a Cali — Q5,000"), y andá registrando abonos; tiene su propia barra de
+  progreso, separada del % de la categoría "Ahorro".
+- **Historial y tendencias** (pestaña **Historial**): gráfica de barras con el gasto total
+  de los últimos 6 meses, desglose por categoría del mes actual, y el botón de exportar CSV.
+- **Recordatorios de pago**: un trabajo en segundo plano (`WorkManager`) revisa una vez al
+  día las deudas y los gastos recurrentes con día de cobro, y manda una notificación cuando
+  falten 3 días o menos (o el mismo día).
+- **Varias cuentas** (pestaña Ajustes → tarjeta "Cuentas"): creá cuentas tipo Efectivo,
+  Cuenta de banco, Tarjeta de crédito, etc. Al registrar o editar un gasto podés asignarlo
+  a una cuenta (opcional), y en Ajustes ves cuánto llevás gastado de cada una este mes.
+- **Exportar/backup CSV** (pestaña Historial → "Exportar y compartir CSV"): genera un
+  archivo con todo tu historial de gastos (fecha, monto, categoría, descripción, cuenta) y
+  lo comparte por WhatsApp, Drive, correo, etc. — tal cual un respaldo manual.
+- **Bloqueo con PIN/huella** (pestaña Ajustes → interruptor "Bloqueo de la app"): si lo
+  activás, cada vez que abrís la app te pide huella, rostro o el PIN del celular antes de
+  mostrar nada. Si el celular no tiene ninguna seguridad configurada, la app no bloquea
+  (no tiene sentido pedir algo que el dueño no puede dar).
 
-- **Gastos recurrentes / suscripciones**: marcar un gasto como "se repite cada mes" para que
-  se registre solo (Netflix, renta, etc.), con recordatorio antes de la fecha de cobro.
-- **Metas de ahorro**: un "sobre" aparte con una meta (ej. "Q5,000 para viaje") y progreso,
-  distinto del % de categoría "Ahorro".
-- **Historial y tendencias**: gráfica de cuánto gastaste por categoría mes a mes, no solo
-  el mes actual.
-- **Recordatorios de pago**: notificación unos días antes de que venza la cuota de una
-  deuda o un servicio.
-- **Varias cuentas**: separar "efectivo" de "cuenta de banco" de "tarjeta de crédito" en
-  vez de un solo ingreso mensual.
-- **Exportar/backup**: sacar un CSV o respaldar a Google Drive por si cambiás de celular.
-- **Bloqueo con PIN/huella**: ya que maneja datos financieros.
-
-Ninguna de estas está armada todavía — si querés que agregue alguna, decime cuál y seguimos.
+⚠️ **Importante sobre esta actualización**: cambió la estructura interna de la base de
+datos (se agregaron las tablas de cuentas, recurrentes y metas). Como la app no tiene
+migraciones manuales escritas (`fallbackToDestructiveMigration`), **al instalar esta
+versión sobre una anterior se borran los datos que ya tenías guardados** (deudas, gastos,
+etc. — tenés que volver a cargarlos). Si en algún momento esto te complica, avisame y
+armamos migraciones reales para que deje de pasar.
 
 ## Cómo funciona por dentro
 
@@ -78,6 +90,19 @@ Ninguna de estas está armada todavía — si querés que agregue alguna, decime
 - `ui/SettingsScreen.kt` — pantalla para activar el permiso y elegir qué apps vigilar.
 - `ui/DebtsScreen.kt` — pantalla de deudas: agregar, registrar abonos, ver progreso.
 - `data/DebtEntity.kt` — guarda cada deuda (monto total, pagado, cuota, día de pago).
+- `ui/SavingsGoalsScreen.kt` — pestaña Metas: crear metas de ahorro y registrar abonos.
+- `ui/HistoryScreen.kt` — pestaña Historial: gráfica de gasto mensual, desglose por
+  categoría y botón de exportar CSV.
+- `data/CsvExporter.kt` — arma el CSV y el Intent para compartirlo vía `FileProvider`.
+- `notification/PaymentReminderWorker.kt` — trabajo diario (`WorkManager`) que revisa
+  deudas y recurrentes próximos a vencer y manda la notificación de recordatorio.
+- `data/AccountEntity.kt` / `AccountDao.kt` — cuentas (efectivo, banco, tarjeta) para
+  poder asignarle una a cada gasto.
+- `data/RecurringExpenseEntity.kt` / `RecurringExpenseDao.kt` — plantillas de gasto
+  recurrente; `BudgetViewModel` las convierte en gasto real cada mes automáticamente.
+- `data/SavingsGoalEntity.kt` / `SavingsGoalDao.kt` — metas de ahorro.
+- `ui/LockScreen.kt` — pantalla de bloqueo con huella/PIN (`BiometricPrompt`), se muestra
+  antes que cualquier otra pantalla si el bloqueo está activado en Ajustes.
 
 ## Ajustar las palabras clave de categorías
 

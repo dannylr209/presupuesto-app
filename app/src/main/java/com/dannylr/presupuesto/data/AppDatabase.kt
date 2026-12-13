@@ -9,14 +9,24 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 @Database(
-    entities = [CategoryEntity::class, ExpenseEntity::class, DebtEntity::class],
-    version = 2,
+    entities = [
+        CategoryEntity::class,
+        ExpenseEntity::class,
+        DebtEntity::class,
+        RecurringExpenseEntity::class,
+        SavingsGoalEntity::class,
+        AccountEntity::class
+    ],
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun categoryDao(): CategoryDao
     abstract fun expenseDao(): ExpenseDao
     abstract fun debtDao(): DebtDao
+    abstract fun recurringExpenseDao(): RecurringExpenseDao
+    abstract fun savingsGoalDao(): SavingsGoalDao
+    abstract fun accountDao(): AccountDao
 
     companion object {
         @Volatile

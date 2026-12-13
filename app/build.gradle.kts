@@ -12,8 +12,8 @@ android {
         applicationId = "com.dannylr.presupuesto"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 4
+        versionName = "1.3"
     }
 
     buildTypes {
@@ -61,6 +61,13 @@ dependencies {
     implementation("androidx.datastore:datastore-preferences:1.1.1")
 
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+
+    // Recordatorios de pago en segundo plano
+    implementation("androidx.work:work-runtime-ktx:2.9.0")
+
+    // Bloqueo con huella/PIN al abrir la app
+    implementation("androidx.biometric:biometric:1.1.0")
+    implementation("androidx.fragment:fragment-ktx:1.6.2")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

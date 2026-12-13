@@ -34,9 +34,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.dannylr.presupuesto.data.AccountEntity
 import com.dannylr.presupuesto.data.CategoryEntity
 import com.dannylr.presupuesto.data.ExpenseEntity
 import com.dannylr.presupuesto.data.ParsedExpense
+import com.dannylr.presupuesto.data.RecurringExpenseEntity
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -61,6 +63,7 @@ fun BudgetScreen(viewModel: BudgetViewModel, modifier: Modifier = Modifier) {
         item { CategoriesCard(state, viewModel) }
         item { NotificationPasteCard(viewModel) }
         item { ManualExpenseCard(state, viewModel) }
+        item { RecurringExpensesCard(state, viewModel) }
         item { ExpensesCard(state, viewModel) }
     }
 }
@@ -255,6 +258,7 @@ private fun ManualExpenseCard(state: BudgetUiState, viewModel: BudgetViewModel) 
     var amount by remember { mutableStateOf("") }
     var desc by remember { mutableStateOf("") }
     var catId by remember(state.categories) { mutableStateOf(state.categories.firstOrNull()?.id) }
+    var accountId by remember { mutableStateOf<Long?>(null) }
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -277,6 +281,14 @@ private fun ManualExpenseCard(state: BudgetUiState, viewModel: BudgetViewModel) 
                 selectedId = catId,
                 onSelected = { catId = it }
             )
+            if (state.accounts.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                AccountDropdown(
+                    accounts = state.accounts,
+                    selectedId = accountId,
+                    onSelected = { accountId = it }
+                )
+            }
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(
                 value = desc,
@@ -289,13 +301,148 @@ private fun ManualExpenseCard(state: BudgetUiState, viewModel: BudgetViewModel) 
             Button(onClick = {
                 val amt = amount.toDoubleOrNull()
                 if (amt != null && amt > 0 && catId != null) {
-                    viewModel.addManualExpense(amt, catId!!, desc)
+                    viewModel.addManualExpense(amt, catId!!, desc, accountId)
                     amount = ""
                     desc = ""
                 }
             }) { Text("Agregar gasto") }
         }
     }
+}
+
+@Composable
+private fun AccountDropdown(
+    accounts: List<AccountEntity>,
+    selectedId: Long?,
+    onSelected: (Long?) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val selectedName = accounts.firstOrNull { it.id == selectedId }?.name ?: "Sin cuenta (opcional)"
+
+    Box {
+        OutlinedButton(onClick = { expanded = true }) { Text(selectedName) }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(text = { Text("Sin cuenta") }, onClick = {
+                onSelected(null)
+                expanded = false
+            })
+            accounts.forEach { acc ->
+                DropdownMenuItem(text = { Text(acc.name) }, onClick = {
+                    onSelected(acc.id)
+                    expanded = false
+                })
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecurringExpensesCard(state: BudgetUiState, viewModel: BudgetViewModel) {
+    var showAddDialog by remember { mutableStateOf(false) }
+
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                "GASTOS RECURRENTES",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Suscripciones o pagos fijos (Netflix, renta, etc.) que se agregan solos cada mes.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+            )
+            Spacer(Modifier.height(10.dp))
+
+            if (state.recurringExpenses.isEmpty()) {
+                Text(
+                    "No tenés gastos recurrentes configurados",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                )
+            } else {
+                state.recurringExpenses.forEach { item ->
+                    RecurringExpenseRow(item, state, viewModel)
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+            OutlinedButton(onClick = { showAddDialog = true }) { Text("+ Agregar recurrente") }
+        }
+    }
+
+    if (showAddDialog) {
+        AddRecurringDialog(
+            categories = state.categories,
+            onDismiss = { showAddDialog = false },
+            onConfirm = { name, amount, catId, day ->
+                viewModel.addRecurringExpense(name, amount, catId, day)
+                showAddDialog = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun RecurringExpenseRow(item: RecurringExpenseEntity, state: BudgetUiState, viewModel: BudgetViewModel) {
+    val cat = state.categories.firstOrNull { it.id == item.categoryId }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column {
+            Text(item.name, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                "${cat?.name ?: "Otro"} · día ${item.dayOfMonth} · ${formatQ(item.amount)}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+            )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.material3.Switch(
+                checked = item.active,
+                onCheckedChange = { viewModel.setRecurringActive(item, it) }
+            )
+            TextButton(onClick = { viewModel.deleteRecurringExpense(item) }) { Text("✕") }
+        }
+    }
+}
+
+@Composable
+private fun AddRecurringDialog(
+    categories: List<CategoryEntity>,
+    onDismiss: () -> Unit,
+    onConfirm: (name: String, amount: Double, categoryId: String, day: Int) -> Unit
+) {
+    var name by remember { mutableStateOf("") }
+    var amount by remember { mutableStateOf("") }
+    var day by remember { mutableStateOf("1") }
+    var catId by remember { mutableStateOf(categories.firstOrNull()?.id ?: "") }
+
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Nuevo gasto recurrente") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value = name, onValueChange = { name = it }, placeholder = { Text("Nombre (ej. Netflix)") }, singleLine = true)
+                OutlinedTextField(value = amount, onValueChange = { amount = it }, placeholder = { Text("Monto Q") }, singleLine = true)
+                OutlinedTextField(value = day, onValueChange = { day = it }, placeholder = { Text("Día del mes (1-28)") }, singleLine = true)
+                CategoryDropdown(categories = categories, selectedId = catId, onSelected = { catId = it })
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                val amt = amount.toDoubleOrNull() ?: 0.0
+                val dayInt = day.toIntOrNull() ?: 1
+                if (name.isNotBlank() && amt > 0 && catId.isNotBlank()) {
+                    onConfirm(name.trim(), amt, catId, dayInt)
+                }
+            }) { Text("Guardar") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
+    )
 }
 
 @Composable
@@ -366,9 +513,10 @@ private fun ExpensesCard(state: BudgetUiState, viewModel: BudgetViewModel) {
         EditExpenseDialog(
             expense = exp,
             categories = state.categories,
+            accounts = state.accounts,
             onDismiss = { editingExpense = null },
-            onSave = { amount, categoryId, desc ->
-                viewModel.updateExpense(exp, amount, categoryId, desc)
+            onSave = { amount, categoryId, desc, accountId ->
+                viewModel.updateExpense(exp, amount, categoryId, desc, accountId)
                 editingExpense = null
             },
             onDelete = {
@@ -411,13 +559,15 @@ private fun ExpenseRow(
 private fun EditExpenseDialog(
     expense: ExpenseEntity,
     categories: List<CategoryEntity>,
+    accounts: List<AccountEntity>,
     onDismiss: () -> Unit,
-    onSave: (amount: Double, categoryId: String, desc: String) -> Unit,
+    onSave: (amount: Double, categoryId: String, desc: String, accountId: Long?) -> Unit,
     onDelete: () -> Unit
 ) {
     var amount by remember { mutableStateOf(expense.amount.toString()) }
     var desc by remember { mutableStateOf(expense.desc) }
     var catId by remember { mutableStateOf(expense.categoryId) }
+    var accountId by remember { mutableStateOf(expense.accountId) }
 
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
@@ -426,13 +576,16 @@ private fun EditExpenseDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = amount, onValueChange = { amount = it }, placeholder = { Text("Monto Q") }, singleLine = true)
                 CategoryDropdown(categories = categories, selectedId = catId, onSelected = { catId = it })
+                if (accounts.isNotEmpty()) {
+                    AccountDropdown(accounts = accounts, selectedId = accountId, onSelected = { accountId = it })
+                }
                 OutlinedTextField(value = desc, onValueChange = { desc = it }, placeholder = { Text("Descripción") }, singleLine = true)
             }
         },
         confirmButton = {
             Button(onClick = {
                 val amt = amount.toDoubleOrNull()
-                if (amt != null && amt > 0) onSave(amt, catId, desc)
+                if (amt != null && amt > 0) onSave(amt, catId, desc, accountId)
             }) { Text("Guardar") }
         },
         dismissButton = {

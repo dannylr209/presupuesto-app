@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,9 +17,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -29,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.dannylr.presupuesto.data.DEFAULT_ACCOUNT_TYPES
 
 data class InstalledApp(val label: String, val packageName: String)
 
@@ -88,6 +95,98 @@ fun SettingsScreen(viewModel: BudgetViewModel, modifier: Modifier = Modifier) {
                         context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                     }) {
                         Text(if (granted) "Revisar permiso" else "Activar acceso a notificaciones")
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column {
+                            Text(
+                                "BLOQUEO DE LA APP",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                            )
+                            Text(
+                                "Pedir huella o PIN al abrir la app",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                        Switch(
+                            checked = state.appLockEnabled,
+                            onCheckedChange = { viewModel.setAppLockEnabled(it) }
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            var newAccountName by remember { mutableStateOf("") }
+            var selectedType by remember { mutableStateOf(DEFAULT_ACCOUNT_TYPES.first()) }
+            var typeMenuExpanded by remember { mutableStateOf(false) }
+
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        "CUENTAS (efectivo, banco, tarjeta...)",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "Creá tus cuentas para poder asignar cada gasto a una de ellas y ver cuánto gastaste de cada una.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                    )
+                    Spacer(Modifier.height(10.dp))
+
+                    state.accounts.forEach { account ->
+                        val spent = viewModel.spentByAccount()[account.id] ?: 0.0
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column {
+                                Text(account.name, style = MaterialTheme.typography.bodyMedium)
+                                Text(account.type, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                            }
+                            Row {
+                                Text("Gastado: ${formatQ(spent)}", style = MaterialTheme.typography.labelSmall)
+                                TextButton(onClick = { viewModel.deleteAccount(account) }) { Text("✕") }
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = newAccountName,
+                        onValueChange = { newAccountName = it },
+                        placeholder = { Text("Nombre (ej. BAM ahorro)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Box {
+                            OutlinedButton(onClick = { typeMenuExpanded = true }) { Text(selectedType) }
+                            DropdownMenu(expanded = typeMenuExpanded, onDismissRequest = { typeMenuExpanded = false }) {
+                                DEFAULT_ACCOUNT_TYPES.forEach { type ->
+                                    DropdownMenuItem(text = { Text(type) }, onClick = {
+                                        selectedType = type
+                                        typeMenuExpanded = false
+                                    })
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(0.dp))
+                        TextButton(onClick = {
+                            viewModel.addAccount(newAccountName.trim(), selectedType)
+                            newAccountName = ""
+                        }) { Text("+ Agregar cuenta") }
                     }
                 }
             }

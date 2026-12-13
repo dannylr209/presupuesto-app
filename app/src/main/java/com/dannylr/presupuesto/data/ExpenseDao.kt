@@ -12,6 +12,13 @@ interface ExpenseDao {
     @Query("SELECT * FROM expenses WHERE monthKey = :monthKey ORDER BY timestamp DESC")
     fun observeByMonth(monthKey: String): Flow<List<ExpenseEntity>>
 
+    // Todo el historial, para la pantalla de Historial y para exportar a CSV
+    @Query("SELECT * FROM expenses ORDER BY timestamp DESC")
+    fun observeAllExpenses(): Flow<List<ExpenseEntity>>
+
+    @Query("SELECT * FROM expenses WHERE recurringSourceId = :recurringId AND monthKey = :monthKey LIMIT 1")
+    suspend fun findByRecurringAndMonth(recurringId: Long, monthKey: String): ExpenseEntity?
+
     @Insert
     suspend fun insert(expense: ExpenseEntity): Long
 
