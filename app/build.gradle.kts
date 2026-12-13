@@ -12,11 +12,29 @@ android {
         applicationId = "com.dannylr.presupuesto"
         minSdk = 26
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "1.3.1"
+    }
+
+    signingConfigs {
+        // Firma de debug FIJA y compartida (commiteada en /keystore). Sin esto, cada
+        // corrida de GitHub Actions genera su propia keystore de debug al vuelo, y cada
+        // APK queda firmado con una llave distinta -> Android rechaza instalar la
+        // actualización con "conflicto con un paquete" porque la firma no coincide con
+        // la ya instalada. Con una llave fija, todas las versiones futuras se instalan
+        // una sobre otra sin problema.
+        getByName("debug") {
+            storeFile = file("../keystore/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
+        }
         release {
             isMinifyEnabled = false
         }
