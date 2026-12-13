@@ -8,10 +8,15 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-@Database(entities = [CategoryEntity::class, ExpenseEntity::class], version = 1, exportSchema = false)
+@Database(
+    entities = [CategoryEntity::class, ExpenseEntity::class, DebtEntity::class],
+    version = 2,
+    exportSchema = false
+)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun categoryDao(): CategoryDao
     abstract fun expenseDao(): ExpenseDao
+    abstract fun debtDao(): DebtDao
 
     companion object {
         @Volatile
@@ -23,7 +28,11 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "presupuesto.db"
-                ).build()
+                )
+                    // App personal en desarrollo: si cambia el esquema, reconstruimos la
+                    // base en vez de escribir migraciones manuales para cada versión.
+                    .fallbackToDestructiveMigration()
+                    .build()
                 INSTANCE = instance
 
                 // Sembrar categorías por defecto si la tabla está vacía

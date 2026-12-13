@@ -1,6 +1,7 @@
 package com.dannylr.presupuesto.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -322,6 +323,7 @@ private fun CategoryDropdown(
 @Composable
 private fun ExpensesCard(state: BudgetUiState, viewModel: BudgetViewModel) {
     val dateFormat = remember { SimpleDateFormat("dd/MM HH:mm", Locale("es", "GT")) }
+    var editingExpense by remember { mutableStateOf<ExpenseEntity?>(null) }
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -332,6 +334,12 @@ private fun ExpensesCard(state: BudgetUiState, viewModel: BudgetViewModel) {
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
             }
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "Tocá un gasto para editarlo o borrarlo",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+            )
             Spacer(Modifier.height(10.dp))
 
             if (state.expenses.isEmpty()) {
@@ -342,7 +350,7 @@ private fun ExpensesCard(state: BudgetUiState, viewModel: BudgetViewModel) {
                 )
             } else {
                 state.expenses.forEach { exp ->
-                    ExpenseRow(exp, state, dateFormat, onRemove = { viewModel.removeExpense(exp) })
+                    ExpenseRow(exp, state, dateFormat, onClick = { editingExpense = exp })
                 }
             }
 
@@ -353,6 +361,22 @@ private fun ExpensesCard(state: BudgetUiState, viewModel: BudgetViewModel) {
             }
         }
     }
+
+    editingExpense?.let { exp ->
+        EditExpenseDialog(
+            expense = exp,
+            categories = state.categories,
+            onDismiss = { editingExpense = null },
+            onSave = { amount, categoryId, desc ->
+                viewModel.updateExpense(exp, amount, categoryId, desc)
+                editingExpense = null
+            },
+            onDelete = {
+                viewModel.removeExpense(exp)
+                editingExpense = null
+            }
+        )
+    }
 }
 
 @Composable
@@ -360,11 +384,14 @@ private fun ExpenseRow(
     exp: ExpenseEntity,
     state: BudgetUiState,
     dateFormat: SimpleDateFormat,
-    onRemove: () -> Unit
+    onClick: () -> Unit
 ) {
     val cat = state.categories.firstOrNull { it.id == exp.categoryId }
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -376,9 +403,43 @@ private fun ExpenseRow(
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
             )
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(formatQ(exp.amount), style = MaterialTheme.typography.titleSmall)
-            TextButton(onClick = onRemove) { Text("✕") }
-        }
+        Text(formatQ(exp.amount), style = MaterialTheme.typography.titleSmall)
     }
+}
+
+@Composable
+private fun EditExpenseDialog(
+    expense: ExpenseEntity,
+    categories: List<CategoryEntity>,
+    onDismiss: () -> Unit,
+    onSave: (amount: Double, categoryId: String, desc: String) -> Unit,
+    onDelete: () -> Unit
+) {
+    var amount by remember { mutableStateOf(expense.amount.toString()) }
+    var desc by remember { mutableStateOf(expense.desc) }
+    var catId by remember { mutableStateOf(expense.categoryId) }
+
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Editar gasto") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value = amount, onValueChange = { amount = it }, placeholder = { Text("Monto Q") }, singleLine = true)
+                CategoryDropdown(categories = categories, selectedId = catId, onSelected = { catId = it })
+                OutlinedTextField(value = desc, onValueChange = { desc = it }, placeholder = { Text("Descripción") }, singleLine = true)
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                val amt = amount.toDoubleOrNull()
+                if (amt != null && amt > 0) onSave(amt, catId, desc)
+            }) { Text("Guardar") }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = onDelete) { Text("Borrar", color = Color(0xFFF87171)) }
+                TextButton(onClick = onDismiss) { Text("Cancelar") }
+            }
+        }
+    )
 }

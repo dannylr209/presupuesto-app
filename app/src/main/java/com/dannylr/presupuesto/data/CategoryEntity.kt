@@ -15,10 +15,11 @@ data class CategoryEntity(
 )
 
 val DEFAULT_CATEGORIES = listOf(
-    CategoryEntity("comida", "Comida", 25, "#4ADE80", "restaurante,comida,super,supermercado,walmart,paiz,mcdonalds,pollo,pizza,cafe,almuerzo", 0),
+    CategoryEntity("comida", "Comida", 20, "#4ADE80", "restaurante,comida,super,supermercado,walmart,paiz,mcdonalds,pollo,pizza,cafe,almuerzo", 0),
     CategoryEntity("transporte", "Transporte", 15, "#60A5FA", "gasolina,combustible,uber,taxi,bus,parqueo,parking,gas", 1),
     CategoryEntity("servicios", "Servicios", 15, "#FBBF24", "luz,agua,internet,telefono,cable,electricidad,energuate,tigo,claro", 2),
-    CategoryEntity("entretenimiento", "Entretenimiento", 15, "#A78BFA", "netflix,cine,spotify,juego,steam,disney,hbo", 3),
-    CategoryEntity("ahorro", "Ahorro", 20, "#34D399", "ahorro,deposito,transferencia propia", 4),
-    CategoryEntity("otros", "Otros", 10, "#F87171", "", 5)
+    CategoryEntity("entretenimiento", "Entretenimiento", 10, "#A78BFA", "netflix,cine,spotify,juego,steam,disney,hbo", 3),
+    CategoryEntity("ahorro", "Ahorro", 15, "#34D399", "ahorro,deposito,transferencia propia", 4),
+    CategoryEntity("deudas", "Deudas", 15, "#FB7185", "pago tarjeta,cuota,prestamo,préstamo,abono,credito,crédito", 5),
+    CategoryEntity("otros", "Otros", 10, "#F87171", "", 6)
 )

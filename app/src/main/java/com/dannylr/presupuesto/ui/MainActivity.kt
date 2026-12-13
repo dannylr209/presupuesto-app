@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -66,6 +67,12 @@ fun AppRoot(viewModel: BudgetViewModel) {
                 NavigationBarItem(
                     selected = selected == 1,
                     onClick = { selected = 1 },
+                    icon = { Icon(Icons.Filled.Warning, contentDescription = null) },
+                    label = { Text("Deudas") }
+                )
+                NavigationBarItem(
+                    selected = selected == 2,
+                    onClick = { selected = 2 },
                     icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
                     label = { Text("Ajustes") }
                 )
@@ -74,7 +81,8 @@ fun AppRoot(viewModel: BudgetViewModel) {
     ) { padding ->
         when (selected) {
             0 -> BudgetScreen(viewModel = viewModel, modifier = Modifier.padding(padding))
-            1 -> SettingsScreen(viewModel = viewModel, modifier = Modifier.padding(padding))
+            1 -> DebtsScreen(viewModel = viewModel, modifier = Modifier.padding(padding))
+            2 -> SettingsScreen(viewModel = viewModel, modifier = Modifier.padding(padding))
         }
     }
 }
