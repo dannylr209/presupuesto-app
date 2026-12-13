@@ -75,6 +75,24 @@ versión sobre una anterior se borran los datos que ya tenías guardados** (deud
 etc. — tenés que volver a cargarlos). Si en algún momento esto te complica, avisame y
 armamos migraciones reales para que deje de pasar.
 
+## Monedas y saldos de cuenta (1.4)
+
+- **Moneda principal** (Ajustes → arriba de "Cuentas"): elegí con qué moneda se muestran
+  el ingreso, las categorías y los gastos del mes (Quetzal, Dólar, Euro, Peso mexicano,
+  Lempira, Colón, Peso colombiano o Balboa). Por defecto es Quetzal.
+- **Monedas distintas por cuenta**: al crear una cuenta en Ajustes → Cuentas elegís su
+  propia moneda (puede ser distinta a la principal — por ejemplo, tu ingreso en Quetzales
+  pero una tarjeta en Dólares). El saldo y el "gastado este mes" de esa cuenta se muestran
+  siempre en su propia moneda.
+- **Saldos de cuenta** (Ajustes → Cuentas → "Editar saldo"): para cuentas de débito o
+  efectivo, poné lo que tenés disponible; para una tarjeta de crédito, lo que debés. No se
+  calcula solo — lo vas actualizando a mano cuando quieras.
+- ⚠️ **No hay conversión automática entre monedas**: si asignás un gasto a una cuenta en
+  otra moneda, ese monto se suma igual al total general de categorías (como si fuera de
+  la moneda principal), sin aplicar tipo de cambio. Es útil para ver el saldo y el gasto de
+  cada cuenta en su propia moneda, pero no para mezclar varias monedas en un solo total. Si
+  después querés que convierta con tipo de cambio, decime y lo agrego.
+
 ## Cómo funciona por dentro
 
 - `notification/BankNotificationListenerService.kt` — recibe TODAS las notificaciones del

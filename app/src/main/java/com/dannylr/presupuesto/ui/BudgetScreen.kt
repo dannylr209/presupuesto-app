@@ -43,7 +43,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-fun formatQ(value: Double): String = "Q%.2f".format(value)
+fun formatQ(value: Double, symbol: String = "Q"): String = "$symbol%.2f".format(value)
 
 fun parseHexColor(hex: String): Color = try {
     Color(android.graphics.Color.parseColor(hex))
@@ -86,15 +86,15 @@ private fun IncomeCard(state: BudgetUiState, viewModel: BudgetViewModel) {
                     text = it
                     it.toFloatOrNull()?.let { v -> viewModel.setIncome(v) }
                 },
-                prefix = { Text("Q") },
+                prefix = { Text(state.mainCurrencySymbol) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
             Spacer(Modifier.height(12.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                TotalBlock("Presupuestado", formatQ(state.income.toDouble()))
-                TotalBlock("Gastado", formatQ(state.totalSpent))
-                TotalBlock("Disponible", formatQ(state.totalLeft))
+                TotalBlock("Presupuestado", formatQ(state.income.toDouble(), state.mainCurrencySymbol))
+                TotalBlock("Gastado", formatQ(state.totalSpent, state.mainCurrencySymbol))
+                TotalBlock("Disponible", formatQ(state.totalLeft, state.mainCurrencySymbol))
             }
         }
     }
@@ -188,11 +188,11 @@ private fun CategoryRow(cat: CategoryEntity, state: BudgetUiState, viewModel: Bu
             steps = 99
         )
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Gastado: ${formatQ(spent)}", style = MaterialTheme.typography.labelSmall)
-            Text("Presupuesto: ${formatQ(budgeted)}", style = MaterialTheme.typography.labelSmall)
+            Text("Gastado: ${formatQ(spent, state.mainCurrencySymbol)}", style = MaterialTheme.typography.labelSmall)
+            Text("Presupuesto: ${formatQ(budgeted, state.mainCurrencySymbol)}", style = MaterialTheme.typography.labelSmall)
             val left = budgeted - spent
             Text(
-                if (left < 0) "⚠️ excedido" else "${formatQ(left)} libre",
+                if (left < 0) "⚠️ excedido" else "${formatQ(left, state.mainCurrencySymbol)} libre",
                 style = MaterialTheme.typography.labelSmall,
                 color = if (left < 0) Color(0xFFF87171) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
             )
@@ -235,7 +235,7 @@ private fun NotificationPasteCard(viewModel: BudgetViewModel) {
 
             parsed?.let { p ->
                 Spacer(Modifier.height(10.dp))
-                Text("Detecté: ${formatQ(p.amount)}" + (p.merchant?.let { " en $it" } ?: ""))
+                Text("Detecté: ${formatQ(p.amount, state.mainCurrencySymbol)}" + (p.merchant?.let { " en $it" } ?: ""))
                 Spacer(Modifier.height(6.dp))
                 CategoryDropdown(
                     categories = state.categories,
@@ -271,7 +271,7 @@ private fun ManualExpenseCard(state: BudgetUiState, viewModel: BudgetViewModel) 
             OutlinedTextField(
                 value = amount,
                 onValueChange = { amount = it },
-                placeholder = { Text("Monto Q") },
+                placeholder = { Text("Monto ${state.mainCurrencySymbol}") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
@@ -375,6 +375,7 @@ private fun RecurringExpensesCard(state: BudgetUiState, viewModel: BudgetViewMod
     if (showAddDialog) {
         AddRecurringDialog(
             categories = state.categories,
+            symbol = state.mainCurrencySymbol,
             onDismiss = { showAddDialog = false },
             onConfirm = { name, amount, catId, day ->
                 viewModel.addRecurringExpense(name, amount, catId, day)
@@ -395,7 +396,7 @@ private fun RecurringExpenseRow(item: RecurringExpenseEntity, state: BudgetUiSta
         Column {
             Text(item.name, style = MaterialTheme.typography.bodyMedium)
             Text(
-                "${cat?.name ?: "Otro"} · día ${item.dayOfMonth} · ${formatQ(item.amount)}",
+                "${cat?.name ?: "Otro"} · día ${item.dayOfMonth} · ${formatQ(item.amount, state.mainCurrencySymbol)}",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
             )
@@ -413,6 +414,7 @@ private fun RecurringExpenseRow(item: RecurringExpenseEntity, state: BudgetUiSta
 @Composable
 private fun AddRecurringDialog(
     categories: List<CategoryEntity>,
+    symbol: String,
     onDismiss: () -> Unit,
     onConfirm: (name: String, amount: Double, categoryId: String, day: Int) -> Unit
 ) {
@@ -427,7 +429,7 @@ private fun AddRecurringDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = name, onValueChange = { name = it }, placeholder = { Text("Nombre (ej. Netflix)") }, singleLine = true)
-                OutlinedTextField(value = amount, onValueChange = { amount = it }, placeholder = { Text("Monto Q") }, singleLine = true)
+                OutlinedTextField(value = amount, onValueChange = { amount = it }, placeholder = { Text("Monto $symbol") }, singleLine = true)
                 OutlinedTextField(value = day, onValueChange = { day = it }, placeholder = { Text("Día del mes (1-28)") }, singleLine = true)
                 CategoryDropdown(categories = categories, selectedId = catId, onSelected = { catId = it })
             }
@@ -514,6 +516,7 @@ private fun ExpensesCard(state: BudgetUiState, viewModel: BudgetViewModel) {
             expense = exp,
             categories = state.categories,
             accounts = state.accounts,
+            symbol = state.mainCurrencySymbol,
             onDismiss = { editingExpense = null },
             onSave = { amount, categoryId, desc, accountId ->
                 viewModel.updateExpense(exp, amount, categoryId, desc, accountId)
@@ -551,7 +554,7 @@ private fun ExpenseRow(
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
             )
         }
-        Text(formatQ(exp.amount), style = MaterialTheme.typography.titleSmall)
+        Text(formatQ(exp.amount, state.mainCurrencySymbol), style = MaterialTheme.typography.titleSmall)
     }
 }
 
@@ -560,6 +563,7 @@ private fun EditExpenseDialog(
     expense: ExpenseEntity,
     categories: List<CategoryEntity>,
     accounts: List<AccountEntity>,
+    symbol: String,
     onDismiss: () -> Unit,
     onSave: (amount: Double, categoryId: String, desc: String, accountId: Long?) -> Unit,
     onDelete: () -> Unit
@@ -574,7 +578,7 @@ private fun EditExpenseDialog(
         title = { Text("Editar gasto") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(value = amount, onValueChange = { amount = it }, placeholder = { Text("Monto Q") }, singleLine = true)
+                OutlinedTextField(value = amount, onValueChange = { amount = it }, placeholder = { Text("Monto $symbol") }, singleLine = true)
                 CategoryDropdown(categories = categories, selectedId = catId, onSelected = { catId = it })
                 if (accounts.isNotEmpty()) {
                     AccountDropdown(accounts = accounts, selectedId = accountId, onSelected = { accountId = it })

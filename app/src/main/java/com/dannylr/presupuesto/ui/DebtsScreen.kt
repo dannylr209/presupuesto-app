@@ -49,7 +49,7 @@ fun DebtsScreen(viewModel: BudgetViewModel, modifier: Modifier = Modifier) {
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )
                     Spacer(Modifier.height(6.dp))
-                    Text(formatQ(state.totalDebtRemaining), style = MaterialTheme.typography.headlineSmall)
+                    Text(formatQ(state.totalDebtRemaining, state.mainCurrencySymbol), style = MaterialTheme.typography.headlineSmall)
                     Spacer(Modifier.height(10.dp))
                     Button(onClick = { showAddDialog = true }) { Text("+ Agregar deuda") }
                 }
@@ -69,6 +69,7 @@ fun DebtsScreen(viewModel: BudgetViewModel, modifier: Modifier = Modifier) {
             items(state.debts) { debt ->
                 DebtCard(
                     debt = debt,
+                    symbol = state.mainCurrencySymbol,
                     onPay = { payingDebt = debt },
                     onDelete = { viewModel.deleteDebt(debt) }
                 )
@@ -78,6 +79,7 @@ fun DebtsScreen(viewModel: BudgetViewModel, modifier: Modifier = Modifier) {
 
     if (showAddDialog) {
         AddDebtDialog(
+            symbol = state.mainCurrencySymbol,
             onDismiss = { showAddDialog = false },
             onConfirm = { name, total, monthly, dueDay, notes ->
                 viewModel.addDebt(name, total, monthly, dueDay, notes)
@@ -89,6 +91,7 @@ fun DebtsScreen(viewModel: BudgetViewModel, modifier: Modifier = Modifier) {
     payingDebt?.let { debt ->
         PayDebtDialog(
             debt = debt,
+            symbol = state.mainCurrencySymbol,
             onDismiss = { payingDebt = null },
             onConfirm = { amount, logExpense ->
                 viewModel.registerDebtPayment(debt, amount, logExpense)
@@ -99,7 +102,7 @@ fun DebtsScreen(viewModel: BudgetViewModel, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun DebtCard(debt: DebtEntity, onPay: () -> Unit, onDelete: () -> Unit) {
+private fun DebtCard(debt: DebtEntity, symbol: String, onPay: () -> Unit, onDelete: () -> Unit) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -114,12 +117,12 @@ private fun DebtCard(debt: DebtEntity, onPay: () -> Unit, onDelete: () -> Unit) 
             )
             Spacer(Modifier.height(6.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Pagado: ${formatQ(debt.paidAmount)}", style = MaterialTheme.typography.labelSmall)
-                Text("Total: ${formatQ(debt.totalAmount)}", style = MaterialTheme.typography.labelSmall)
+                Text("Pagado: ${formatQ(debt.paidAmount, symbol)}", style = MaterialTheme.typography.labelSmall)
+                Text("Total: ${formatQ(debt.totalAmount, symbol)}", style = MaterialTheme.typography.labelSmall)
             }
             if (debt.monthlyPayment > 0) {
                 Text(
-                    "Cuota sugerida: ${formatQ(debt.monthlyPayment)}" +
+                    "Cuota sugerida: ${formatQ(debt.monthlyPayment, symbol)}" +
                         if (debt.dueDay > 0) " · vence día ${debt.dueDay}" else "",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
@@ -141,6 +144,7 @@ private fun DebtCard(debt: DebtEntity, onPay: () -> Unit, onDelete: () -> Unit) 
 
 @Composable
 private fun AddDebtDialog(
+    symbol: String,
     onDismiss: () -> Unit,
     onConfirm: (name: String, total: Double, monthly: Double, dueDay: Int, notes: String) -> Unit
 ) {
@@ -156,8 +160,8 @@ private fun AddDebtDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = name, onValueChange = { name = it }, placeholder = { Text("Nombre (ej. Tarjeta BI)") }, singleLine = true)
-                OutlinedTextField(value = total, onValueChange = { total = it }, placeholder = { Text("Monto total Q") }, singleLine = true)
-                OutlinedTextField(value = monthly, onValueChange = { monthly = it }, placeholder = { Text("Cuota mensual Q (opcional)") }, singleLine = true)
+                OutlinedTextField(value = total, onValueChange = { total = it }, placeholder = { Text("Monto total $symbol") }, singleLine = true)
+                OutlinedTextField(value = monthly, onValueChange = { monthly = it }, placeholder = { Text("Cuota mensual $symbol (opcional)") }, singleLine = true)
                 OutlinedTextField(value = dueDay, onValueChange = { dueDay = it }, placeholder = { Text("Día de pago, 1-31 (opcional)") }, singleLine = true)
                 OutlinedTextField(value = notes, onValueChange = { notes = it }, placeholder = { Text("Notas (opcional)") }, singleLine = true)
             }
@@ -181,6 +185,7 @@ private fun AddDebtDialog(
 @Composable
 private fun PayDebtDialog(
     debt: DebtEntity,
+    symbol: String,
     onDismiss: () -> Unit,
     onConfirm: (amount: Double, logAsExpense: Boolean) -> Unit
 ) {
@@ -192,8 +197,8 @@ private fun PayDebtDialog(
         title = { Text("Abonar a ${debt.name}") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Pendiente: ${formatQ(debt.remaining)}", style = MaterialTheme.typography.bodySmall)
-                OutlinedTextField(value = amount, onValueChange = { amount = it }, placeholder = { Text("Monto a abonar Q") }, singleLine = true)
+                Text("Pendiente: ${formatQ(debt.remaining, symbol)}", style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(value = amount, onValueChange = { amount = it }, placeholder = { Text("Monto a abonar $symbol") }, singleLine = true)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     androidx.compose.material3.Checkbox(checked = logAsExpense, onCheckedChange = { logAsExpense = it })
                     Text("También registrarlo como gasto del mes", style = MaterialTheme.typography.bodySmall)

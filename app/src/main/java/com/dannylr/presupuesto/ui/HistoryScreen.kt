@@ -49,7 +49,7 @@ fun HistoryScreen(viewModel: BudgetViewModel, modifier: Modifier = Modifier) {
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                         )
                     } else {
-                        MonthlyBarChart(monthly)
+                        MonthlyBarChart(monthly, state.mainCurrencySymbol)
                     }
                 }
             }
@@ -75,7 +75,7 @@ fun HistoryScreen(viewModel: BudgetViewModel, modifier: Modifier = Modifier) {
                         state.categories.forEach { cat ->
                             val spent = state.spentFor(cat.id)
                             if (spent > 0) {
-                                CategoryBreakdownRow(cat.name, spent, total, parseHexColor(cat.colorHex))
+                                CategoryBreakdownRow(cat.name, spent, total, parseHexColor(cat.colorHex), state.mainCurrencySymbol)
                                 Spacer(Modifier.height(8.dp))
                             }
                         }
@@ -115,7 +115,7 @@ fun HistoryScreen(viewModel: BudgetViewModel, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun MonthlyBarChart(data: List<Pair<String, Double>>) {
+private fun MonthlyBarChart(data: List<Pair<String, Double>>, symbol: String) {
     val maxValue = (data.maxOfOrNull { it.second } ?: 1.0).coerceAtLeast(1.0)
     val barColor = Color(0xFF60A5FA)
 
@@ -126,7 +126,7 @@ private fun MonthlyBarChart(data: List<Pair<String, Double>>) {
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    formatQShort(amount),
+                    formatQShort(amount, symbol),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                 )
@@ -151,12 +151,12 @@ private fun MonthlyBarChart(data: List<Pair<String, Double>>) {
 }
 
 @Composable
-private fun CategoryBreakdownRow(name: String, spent: Double, total: Double, color: Color) {
+private fun CategoryBreakdownRow(name: String, spent: Double, total: Double, color: Color, symbol: String) {
     val pct = if (total > 0) (spent / total * 100).toInt() else 0
     Column {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(name, style = MaterialTheme.typography.bodyMedium)
-            Text("${formatQ(spent)} · $pct%", style = MaterialTheme.typography.bodySmall)
+            Text("${formatQ(spent, symbol)} · $pct%", style = MaterialTheme.typography.bodySmall)
         }
         Spacer(Modifier.height(4.dp))
         androidx.compose.material3.LinearProgressIndicator(
@@ -167,8 +167,8 @@ private fun CategoryBreakdownRow(name: String, spent: Double, total: Double, col
     }
 }
 
-private fun formatQShort(value: Double): String =
-    if (value >= 1000) "Q%.1fk".format(value / 1000) else "Q%.0f".format(value)
+private fun formatQShort(value: Double, symbol: String): String =
+    if (value >= 1000) "$symbol%.1fk".format(value / 1000) else "$symbol%.0f".format(value)
 
 private fun monthLabel(monthKey: String): String {
     val meses = listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")

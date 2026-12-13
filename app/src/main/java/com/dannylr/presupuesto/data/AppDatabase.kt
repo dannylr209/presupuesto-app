@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
         SavingsGoalEntity::class,
         AccountEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {

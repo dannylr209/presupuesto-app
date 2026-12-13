@@ -10,11 +10,13 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.dannylr.presupuesto.data.AppDatabase
+import com.dannylr.presupuesto.data.SettingsRepository
+import com.dannylr.presupuesto.data.currencySymbolFor
 import kotlinx.coroutines.flow.first
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
-private fun formatQ(value: Double): String = "Q%.2f".format(value)
+private fun formatQ(value: Double, symbol: String): String = "$symbol%.2f".format(value)
 
 private const val CHANNEL_ID = "recordatorios_pago"
 private const val DAYS_BEFORE_TO_WARN = 3
@@ -27,6 +29,8 @@ class PaymentReminderWorker(
 
     override suspend fun doWork(): Result {
         val db = AppDatabase.getInstance(applicationContext)
+        val settings = SettingsRepository(applicationContext)
+        val symbol = currencySymbolFor(settings.mainCurrencyCode.first())
         createChannel()
 
         val today = Calendar.getInstance().get(Calendar.DAY_OF_MONTH)
@@ -41,7 +45,7 @@ class PaymentReminderWorker(
                         id = ("debt_" + debt.id).hashCode(),
                         title = "Pago próximo: ${debt.name}",
                         text = "Vence " + whenText(daysUntil) + " · " +
-                            formatQ(if (debt.monthlyPayment > 0) debt.monthlyPayment else debt.remaining)
+                            formatQ(if (debt.monthlyPayment > 0) debt.monthlyPayment else debt.remaining, symbol)
                     )
                 }
             }
@@ -54,7 +58,7 @@ class PaymentReminderWorker(
                 notify(
                     id = ("recurring_" + item.id).hashCode(),
                     title = "Pago próximo: ${item.name}",
-                    text = "Vence " + whenText(daysUntil) + " · " + formatQ(item.amount)
+                    text = "Vence " + whenText(daysUntil) + " · " + formatQ(item.amount, symbol)
                 )
             }
         }

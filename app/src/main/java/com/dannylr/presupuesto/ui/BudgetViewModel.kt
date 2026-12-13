@@ -14,6 +14,7 @@ import com.dannylr.presupuesto.data.RecurringExpenseEntity
 import com.dannylr.presupuesto.data.SavingsGoalEntity
 import com.dannylr.presupuesto.data.SettingsRepository
 import com.dannylr.presupuesto.data.currentMonthKey
+import com.dannylr.presupuesto.data.currencySymbolFor
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -33,8 +34,10 @@ data class BudgetUiState(
     val recurringExpenses: List<RecurringExpenseEntity> = emptyList(),
     val savingsGoals: List<SavingsGoalEntity> = emptyList(),
     val accounts: List<AccountEntity> = emptyList(),
-    val appLockEnabled: Boolean = false
+    val appLockEnabled: Boolean = false,
+    val mainCurrencyCode: String = "GTQ"
 ) {
+    val mainCurrencySymbol: String get() = currencySymbolFor(mainCurrencyCode)
     val totalPct: Int get() = categories.sumOf { it.pct }
     val totalSpent: Double get() = expenses.sumOf { it.amount }
     val totalLeft: Double get() = income - totalSpent
@@ -83,7 +86,8 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
         db.savingsGoalDao().observeAll(),
         db.accountDao().observeAll(),
         settings.appLockEnabled,
-        db.expenseDao().observeAllExpenses()
+        db.expenseDao().observeAllExpenses(),
+        settings.mainCurrencyCode
     ) { values ->
         @Suppress("UNCHECKED_CAST")
         BudgetUiState(
@@ -97,7 +101,8 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
             savingsGoals = values[7] as List<SavingsGoalEntity>,
             accounts = values[8] as List<AccountEntity>,
             appLockEnabled = values[9] as Boolean,
-            allExpenses = values[10] as List<ExpenseEntity>
+            allExpenses = values[10] as List<ExpenseEntity>,
+            mainCurrencyCode = values[11] as String
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), BudgetUiState())
 
@@ -312,13 +317,22 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
 
     // ---- Cuentas ----
 
-    fun addAccount(name: String, type: String) {
+    fun addAccount(name: String, type: String, currencyCode: String = "GTQ", initialBalance: Double = 0.0) {
         if (name.isBlank()) return
-        viewModelScope.launch { db.accountDao().insert(AccountEntity(name = name, type = type)) }
+        viewModelScope.launch {
+            db.accountDao().insert(
+                AccountEntity(name = name, type = type, currencyCode = currencyCode, balance = initialBalance)
+            )
+        }
     }
 
     fun deleteAccount(account: AccountEntity) {
         viewModelScope.launch { db.accountDao().delete(account) }
+    }
+
+    /** Actualiza el saldo que el usuario registra a mano para una cuenta (débito/crédito). */
+    fun updateAccountBalance(account: AccountEntity, newBalance: Double) {
+        viewModelScope.launch { db.accountDao().update(account.copy(balance = newBalance)) }
     }
 
     /** Total gastado este mes por cada cuenta (los gastos sin cuenta asignada no entran). */
@@ -331,5 +345,9 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setAppLockEnabled(enabled: Boolean) {
         viewModelScope.launch { settings.setAppLockEnabled(enabled) }
+    }
+
+    fun setMainCurrencyCode(code: String) {
+        viewModelScope.launch { settings.setMainCurrencyCode(code) }
     }
 }

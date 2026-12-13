@@ -19,6 +19,7 @@ object SettingsKeys {
     val MONTH_KEY = stringPreferencesKey("month_key")
     val WATCHED_PACKAGES = stringSetPreferencesKey("watched_packages")
     val APP_LOCK_ENABLED = booleanPreferencesKey("app_lock_enabled")
+    val MAIN_CURRENCY_CODE = stringPreferencesKey("main_currency_code")
 }
 
 fun currentMonthKey(): String {
@@ -54,5 +55,13 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setAppLockEnabled(enabled: Boolean) {
         context.dataStore.edit { it[SettingsKeys.APP_LOCK_ENABLED] = enabled }
+    }
+
+    // Moneda usada para el ingreso, las categorías y el total de gastos. No convierte
+    // entre monedas: cada cuenta puede tener la suya propia para su saldo (ver AccountEntity).
+    val mainCurrencyCode: Flow<String> = context.dataStore.data.map { it[SettingsKeys.MAIN_CURRENCY_CODE] ?: "GTQ" }
+
+    suspend fun setMainCurrencyCode(code: String) {
+        context.dataStore.edit { it[SettingsKeys.MAIN_CURRENCY_CODE] = code }
     }
 }

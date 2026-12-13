@@ -72,6 +72,7 @@ fun SavingsGoalsScreen(viewModel: BudgetViewModel, modifier: Modifier = Modifier
             items(state.savingsGoals) { goal ->
                 GoalCard(
                     goal = goal,
+                    symbol = state.mainCurrencySymbol,
                     onDeposit = { depositingGoal = goal },
                     onDelete = { viewModel.deleteSavingsGoal(goal) }
                 )
@@ -81,6 +82,7 @@ fun SavingsGoalsScreen(viewModel: BudgetViewModel, modifier: Modifier = Modifier
 
     if (showAddDialog) {
         AddGoalDialog(
+            symbol = state.mainCurrencySymbol,
             onDismiss = { showAddDialog = false },
             onConfirm = { name, target ->
                 viewModel.addSavingsGoal(name, target)
@@ -92,6 +94,7 @@ fun SavingsGoalsScreen(viewModel: BudgetViewModel, modifier: Modifier = Modifier
     depositingGoal?.let { goal ->
         DepositDialog(
             goal = goal,
+            symbol = state.mainCurrencySymbol,
             onDismiss = { depositingGoal = null },
             onConfirm = { amount ->
                 viewModel.registerGoalDeposit(goal, amount)
@@ -102,7 +105,7 @@ fun SavingsGoalsScreen(viewModel: BudgetViewModel, modifier: Modifier = Modifier
 }
 
 @Composable
-private fun GoalCard(goal: SavingsGoalEntity, onDeposit: () -> Unit, onDelete: () -> Unit) {
+private fun GoalCard(goal: SavingsGoalEntity, symbol: String, onDeposit: () -> Unit, onDelete: () -> Unit) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -117,8 +120,8 @@ private fun GoalCard(goal: SavingsGoalEntity, onDeposit: () -> Unit, onDelete: (
             )
             Spacer(Modifier.height(6.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Ahorrado: ${formatQ(goal.savedAmount)}", style = MaterialTheme.typography.labelSmall)
-                Text("Meta: ${formatQ(goal.targetAmount)}", style = MaterialTheme.typography.labelSmall)
+                Text("Ahorrado: ${formatQ(goal.savedAmount, symbol)}", style = MaterialTheme.typography.labelSmall)
+                Text("Meta: ${formatQ(goal.targetAmount, symbol)}", style = MaterialTheme.typography.labelSmall)
             }
             Spacer(Modifier.height(10.dp))
             if (goal.isComplete) {
@@ -131,7 +134,7 @@ private fun GoalCard(goal: SavingsGoalEntity, onDeposit: () -> Unit, onDelete: (
 }
 
 @Composable
-private fun AddGoalDialog(onDismiss: () -> Unit, onConfirm: (name: String, target: Double) -> Unit) {
+private fun AddGoalDialog(symbol: String, onDismiss: () -> Unit, onConfirm: (name: String, target: Double) -> Unit) {
     var name by remember { mutableStateOf("") }
     var target by remember { mutableStateOf("") }
 
@@ -141,7 +144,7 @@ private fun AddGoalDialog(onDismiss: () -> Unit, onConfirm: (name: String, targe
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = name, onValueChange = { name = it }, placeholder = { Text("Nombre (ej. Viaje a Cali)") }, singleLine = true)
-                OutlinedTextField(value = target, onValueChange = { target = it }, placeholder = { Text("Meta en Q") }, singleLine = true)
+                OutlinedTextField(value = target, onValueChange = { target = it }, placeholder = { Text("Meta en $symbol") }, singleLine = true)
             }
         },
         confirmButton = {
@@ -155,7 +158,7 @@ private fun AddGoalDialog(onDismiss: () -> Unit, onConfirm: (name: String, targe
 }
 
 @Composable
-private fun DepositDialog(goal: SavingsGoalEntity, onDismiss: () -> Unit, onConfirm: (Double) -> Unit) {
+private fun DepositDialog(goal: SavingsGoalEntity, symbol: String, onDismiss: () -> Unit, onConfirm: (Double) -> Unit) {
     var amount by remember { mutableStateOf("") }
 
     AlertDialog(
@@ -163,8 +166,8 @@ private fun DepositDialog(goal: SavingsGoalEntity, onDismiss: () -> Unit, onConf
         title = { Text("Ahorrar para ${goal.name}") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Falta: ${formatQ(goal.remaining)}", style = MaterialTheme.typography.bodySmall)
-                OutlinedTextField(value = amount, onValueChange = { amount = it }, placeholder = { Text("Monto Q") }, singleLine = true)
+                Text("Falta: ${formatQ(goal.remaining, symbol)}", style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(value = amount, onValueChange = { amount = it }, placeholder = { Text("Monto $symbol") }, singleLine = true)
             }
         },
         confirmButton = {

@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
@@ -36,6 +38,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.dannylr.presupuesto.data.DEFAULT_ACCOUNT_TYPES
+import com.dannylr.presupuesto.data.AccountEntity
+import com.dannylr.presupuesto.data.SUPPORTED_CURRENCIES
+import com.dannylr.presupuesto.data.currencySymbolFor
 
 data class InstalledApp(val label: String, val packageName: String)
 
@@ -125,9 +130,47 @@ fun SettingsScreen(viewModel: BudgetViewModel, modifier: Modifier = Modifier) {
         }
 
         item {
+            var currencyMenuExpanded by remember { mutableStateOf(false) }
+            val currentCurrency = SUPPORTED_CURRENCIES.firstOrNull { it.code == state.mainCurrencyCode }
+                ?: SUPPORTED_CURRENCIES.first()
+
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        "MONEDA PRINCIPAL",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "La que usan tu ingreso, las categorías y los gastos del mes. No convierte entre monedas: cada cuenta puede tener la suya propia abajo.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Box {
+                        OutlinedButton(onClick = { currencyMenuExpanded = true }) { Text(currentCurrency.label) }
+                        DropdownMenu(expanded = currencyMenuExpanded, onDismissRequest = { currencyMenuExpanded = false }) {
+                            SUPPORTED_CURRENCIES.forEach { currency ->
+                                DropdownMenuItem(text = { Text(currency.label) }, onClick = {
+                                    viewModel.setMainCurrencyCode(currency.code)
+                                    currencyMenuExpanded = false
+                                })
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
             var newAccountName by remember { mutableStateOf("") }
             var selectedType by remember { mutableStateOf(DEFAULT_ACCOUNT_TYPES.first()) }
             var typeMenuExpanded by remember { mutableStateOf(false) }
+            var selectedCurrency by remember { mutableStateOf(SUPPORTED_CURRENCIES.first()) }
+            var currencyMenuExpanded by remember { mutableStateOf(false) }
+            var initialBalance by remember { mutableStateOf("") }
+            var editingBalanceFor by remember { mutableStateOf<AccountEntity?>(null) }
 
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -138,7 +181,8 @@ fun SettingsScreen(viewModel: BudgetViewModel, modifier: Modifier = Modifier) {
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "Creá tus cuentas para poder asignar cada gasto a una de ellas y ver cuánto gastaste de cada una.",
+                        "Creá tus cuentas, cada una en su propia moneda, para asignarles gastos y llevar su saldo " +
+                            "(disponible en débito/efectivo, o lo que debés en una tarjeta de crédito).",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     )
@@ -146,16 +190,27 @@ fun SettingsScreen(viewModel: BudgetViewModel, modifier: Modifier = Modifier) {
 
                     state.accounts.forEach { account ->
                         val spent = viewModel.spentByAccount()[account.id] ?: 0.0
+                        val accSymbol = currencySymbolFor(account.currencyCode)
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                         ) {
                             Column {
                                 Text(account.name, style = MaterialTheme.typography.bodyMedium)
-                                Text(account.type, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+                                Text(
+                                    "${account.type} · ${account.currencyCode} · saldo ${formatQ(account.balance, accSymbol)}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                )
+                                Text(
+                                    "Gastado este mes: ${formatQ(spent, accSymbol)}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                )
                             }
                             Row {
-                                Text("Gastado: ${formatQ(spent)}", style = MaterialTheme.typography.labelSmall)
+                                TextButton(onClick = { editingBalanceFor = account }) { Text("Editar saldo") }
                                 TextButton(onClick = { viewModel.deleteAccount(account) }) { Text("✕") }
                             }
                         }
@@ -182,13 +237,50 @@ fun SettingsScreen(viewModel: BudgetViewModel, modifier: Modifier = Modifier) {
                                 }
                             }
                         }
-                        Spacer(Modifier.height(0.dp))
-                        TextButton(onClick = {
-                            viewModel.addAccount(newAccountName.trim(), selectedType)
-                            newAccountName = ""
-                        }) { Text("+ Agregar cuenta") }
+                        Spacer(Modifier.width(8.dp))
+                        Box {
+                            OutlinedButton(onClick = { currencyMenuExpanded = true }) { Text(selectedCurrency.code) }
+                            DropdownMenu(expanded = currencyMenuExpanded, onDismissRequest = { currencyMenuExpanded = false }) {
+                                SUPPORTED_CURRENCIES.forEach { currency ->
+                                    DropdownMenuItem(text = { Text(currency.label) }, onClick = {
+                                        selectedCurrency = currency
+                                        currencyMenuExpanded = false
+                                    })
+                                }
+                            }
+                        }
                     }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = initialBalance,
+                        onValueChange = { initialBalance = it },
+                        placeholder = { Text("Saldo inicial ${selectedCurrency.symbol} (opcional)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    TextButton(onClick = {
+                        viewModel.addAccount(
+                            newAccountName.trim(),
+                            selectedType,
+                            selectedCurrency.code,
+                            initialBalance.toDoubleOrNull() ?: 0.0
+                        )
+                        newAccountName = ""
+                        initialBalance = ""
+                    }) { Text("+ Agregar cuenta") }
                 }
+            }
+
+            editingBalanceFor?.let { account ->
+                EditBalanceDialog(
+                    account = account,
+                    onDismiss = { editingBalanceFor = null },
+                    onConfirm = { newBalance ->
+                        viewModel.updateAccountBalance(account, newBalance)
+                        editingBalanceFor = null
+                    }
+                )
             }
         }
 
@@ -238,4 +330,42 @@ fun SettingsScreen(viewModel: BudgetViewModel, modifier: Modifier = Modifier) {
             }
         }
     }
+}
+
+@Composable
+private fun EditBalanceDialog(
+    account: AccountEntity,
+    onDismiss: () -> Unit,
+    onConfirm: (Double) -> Unit
+) {
+    var text by remember { mutableStateOf(account.balance.toString()) }
+    val symbol = currencySymbolFor(account.currencyCode)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Saldo de ${account.name}") },
+        text = {
+            Column {
+                Text(
+                    "Para una tarjeta de crédito podés poner lo que debés; para efectivo o débito, lo que tenés disponible.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    placeholder = { Text("Saldo $symbol") },
+                    singleLine = true
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                val amt = text.toDoubleOrNull()
+                if (amt != null) onConfirm(amt)
+            }) { Text("Guardar") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
+    )
 }
