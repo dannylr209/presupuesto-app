@@ -9,9 +9,9 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.dannylr.presupuesto.data.AppDatabase
 import com.dannylr.presupuesto.data.SettingsRepository
 import com.dannylr.presupuesto.data.currencySymbolFor
+import com.dannylr.presupuesto.data.getAppDatabase
 import kotlinx.coroutines.flow.first
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
@@ -28,8 +28,8 @@ class PaymentReminderWorker(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
-        val db = AppDatabase.getInstance(applicationContext)
-        val settings = SettingsRepository(applicationContext)
+        val db = getAppDatabase()
+        val settings = SettingsRepository()
         val symbol = currencySymbolFor(settings.mainCurrencyCode.first())
         createChannel()
 
