@@ -3,7 +3,9 @@ package com.dannylr.presupuesto.data
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.datetime.Clock
+// kotlinx.datetime.Clock es un typealias deprecado hacia kotlin.time.Clock, pero no
+// expone bien el companion `System` a través del alias — importamos el de verdad.
+import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
@@ -16,7 +18,6 @@ object SettingsKeys {
 }
 
 /** "yyyy-M" -- a qué mes pertenece un gasto, para poder filtrar y empezar "mes nuevo". */
-@Suppress("DEPRECATION")
 fun currentMonthKey(): String {
     val now = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
     return "${now.year}-${now.monthNumber}"
