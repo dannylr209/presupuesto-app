@@ -66,16 +66,22 @@ hacer Clean Build Folder en Xcode) para que el framework se actualice.
 ## Firmar y distribuir la app de iOS desde GitHub Actions
 
 El workflow `.github/workflows/build.yml` tiene un job `ios` que arma el `.ipa` en
-cada push a `main` — pero solo corre una vez que exista al menos el secret
-`IOS_CERTIFICATE_P12_BASE64` (si no, queda gris, sin romper el build de Android).
-Secrets a crear en **Settings → Secrets and variables → Actions** del repo:
+cada push a `main` — pero por defecto queda gris (no corre, y no rompe el build de
+Android) hasta que lo actives a propósito. Para activarlo, en el repo:
 
-| Secret | Qué es |
-|---|---|
-| `APPLE_DEVELOPMENT_TEAM` | Tu Team ID de Apple Developer (10 caracteres, Membership → Team ID) |
-| `IOS_CERTIFICATE_P12_BASE64` | Tu certificado de desarrollo/distribución exportado como `.p12` desde Keychain Access, codificado en base64 (`base64 -i Certificado.p12 \| pbcopy`) |
-| `IOS_CERTIFICATE_PASSWORD` | La contraseña que le pusiste al exportar el `.p12` |
-| `IOS_PROVISIONING_PROFILE_BASE64` | El perfil de aprovisionamiento (`.mobileprovision`) para `com.dannylr.presupuesto`, en base64 |
+1. **Settings → Secrets and variables → Actions → Secrets**, creá estos cuatro:
+
+   | Secret | Qué es |
+   |---|---|
+   | `APPLE_DEVELOPMENT_TEAM` | Tu Team ID de Apple Developer (10 caracteres, Membership → Team ID) |
+   | `IOS_CERTIFICATE_P12_BASE64` | Tu certificado de desarrollo/distribución exportado como `.p12` desde Keychain Access, codificado en base64 (`base64 -i Certificado.p12 \| pbcopy`) |
+   | `IOS_CERTIFICATE_PASSWORD` | La contraseña que le pusiste al exportar el `.p12` |
+   | `IOS_PROVISIONING_PROFILE_BASE64` | El perfil de aprovisionamiento (`.mobileprovision`) para `com.dannylr.presupuesto`, en base64 |
+
+2. **Settings → Secrets and variables → Actions → Variables**, creá una variable
+   (no secret) `IOS_SIGNING_READY` con valor `true`. Esto es lo que enciende el job
+   — se separó de los secrets porque GitHub Actions no deja usar `secrets` dentro
+   de la condición `if` de un job.
 
 Por defecto exporta un `.ipa` de tipo `development` (instalable en los dispositivos
 que ya estén en tu perfil de aprovisionamiento). Para subirlo a TestFlight en vez de

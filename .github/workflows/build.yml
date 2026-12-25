@@ -53,9 +53,11 @@ jobs:
 
   ios:
     runs-on: macos-latest
-    # No falla el build de Android si todavía no están los secrets de firma de iOS
-    # configurados (ver README): este job simplemente queda en gris hasta que los agregues.
-    if: ${{ vars.IOS_SIGNING_READY == 'true' || secrets.IOS_CERTIFICATE_P12_BASE64 != '' }}
+    # No falla el build de Android si todavía no activaste la firma de iOS (ver
+    # README): este job simplemente queda en gris hasta que crees la variable
+    # IOS_SIGNING_READY=true en Settings → Secrets and variables → Actions → Variables,
+    # una vez que hayas agregado los secrets de firma.
+    if: ${{ vars.IOS_SIGNING_READY == 'true' }}
     steps:
       - uses: actions/checkout@v4
 
