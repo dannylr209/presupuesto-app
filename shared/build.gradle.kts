@@ -43,6 +43,14 @@ kotlin {
         androidMain.dependencies {
             implementation("androidx.core:core-ktx:1.13.1")
         }
+
+        // kotlinx-datetime 0.7.x reexpone Clock/Instant desde kotlin.time (todavía
+        // @ExperimentalTime ahí). Usamos Clock.System en varios puntos (Time.kt,
+        // SettingsRepository.kt, CsvBuilder.kt) — más simple optar por el módulo
+        // entero que andar anotando cada sitio con @OptIn.
+        all {
+            languageSettings.optIn("kotlin.time.ExperimentalTime")
+        }
     }
 }
 
