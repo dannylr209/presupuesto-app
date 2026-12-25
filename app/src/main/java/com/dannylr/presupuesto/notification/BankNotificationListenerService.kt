@@ -10,9 +10,9 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
-import com.dannylr.presupuesto.data.AppDatabase
 import com.dannylr.presupuesto.data.ExpenseParser
 import com.dannylr.presupuesto.data.SettingsRepository
+import com.dannylr.presupuesto.data.getAppDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -43,7 +43,7 @@ class BankNotificationListenerService : NotificationListenerService() {
         if (sbn.packageName == applicationContext.packageName) return
 
         scope.launch {
-            val settings = SettingsRepository(applicationContext)
+            val settings = SettingsRepository()
             val watched = settings.watchedPackages.first()
 
             if (watched.isEmpty() || sbn.packageName !in watched) return@launch
@@ -56,7 +56,7 @@ class BankNotificationListenerService : NotificationListenerService() {
 
             if (fullText.isBlank()) return@launch
 
-            val db = AppDatabase.getInstance(applicationContext)
+            val db = getAppDatabase()
             val categories = db.categoryDao().observeAll().first()
 
             val parsed = ExpenseParser.parse(fullText, categories) ?: return@launch

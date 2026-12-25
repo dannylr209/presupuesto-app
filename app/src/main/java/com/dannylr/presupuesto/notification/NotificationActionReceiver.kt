@@ -4,9 +4,9 @@ import android.app.NotificationManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import com.dannylr.presupuesto.data.AppDatabase
 import com.dannylr.presupuesto.data.ExpenseEntity
 import com.dannylr.presupuesto.data.SettingsRepository
+import com.dannylr.presupuesto.data.getAppDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -42,8 +42,8 @@ class NotificationActionReceiver : BroadcastReceiver() {
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val db = AppDatabase.getInstance(context)
-                val settings = SettingsRepository(context)
+                val db = getAppDatabase()
+                val settings = SettingsRepository()
                 val monthKey = settings.monthKey.first()
 
                 db.expenseDao().insert(

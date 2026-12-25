@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.dannylr.presupuesto.data.AccountEntity
+import com.dannylr.presupuesto.data.BudgetUiState
 import com.dannylr.presupuesto.data.CategoryEntity
 import com.dannylr.presupuesto.data.ExpenseEntity
 import com.dannylr.presupuesto.data.ParsedExpense

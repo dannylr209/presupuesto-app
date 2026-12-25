@@ -1,0 +1,44 @@
+name: Presupuesto
+options:
+  bundleIdPrefix: com.dannylr
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    DEVELOPMENT_TEAM: "${DEVELOPMENT_TEAM}"
+    CODE_SIGN_STYLE: Automatic
+
+targets:
+  Presupuesto:
+    type: application
+    platform: iOS
+    sources:
+      - path: Presupuesto
+    info:
+      path: Presupuesto/Info.plist
+      properties:
+        CFBundleDisplayName: Presupuesto
+        UILaunchScreen: {}
+        NSFaceIDUsageDescription: "Presupuesto usa Face ID para bloquear la app, igual que la huella/PIN en Android."
+        UIBackgroundModes:
+          - fetch
+          - processing
+        BGTaskSchedulerPermittedIdentifiers:
+          - com.dannylr.presupuesto.paymentReminders
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dannylr.presupuesto
+        MARKETING_VERSION: "1.5"
+        CURRENT_PROJECT_VERSION: "7"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        OTHER_LDFLAGS: "-ObjC"
+    dependencies:
+      - framework: ../shared/build/XCFrameworks/release/shared.xcframework
+        embed: true
+        codeSign: true
+    scheme:
+      testTargets: []
+      gatherCoverageData: false

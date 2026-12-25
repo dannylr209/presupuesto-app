@@ -15,3 +15,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Presupuesto"
 include(":app")
+include(":shared")

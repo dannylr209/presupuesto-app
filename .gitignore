@@ -8,3 +8,18 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Kotlin Multiplatform
+shared/build/
+*.hepack
+kotlin-js-store/
+
+# iOS / Xcode (generado por XcodeGen o por el build — no se versiona)
+iosApp/*.xcodeproj/
+iosApp/build/
+iosApp/DerivedData/
+iosApp/Presupuesto/Info.plist
+*.xcuserstate
+*.xcuserdatad/
+xcuserdata/
+Pods/
